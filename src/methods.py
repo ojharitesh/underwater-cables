@@ -47,3 +47,35 @@ def underwaterCablesGreedy(G):
                 return MST, total_cost
 
     return "No spanning tree exists" # If edges cannot get to V - 1, then it cannot become a MST
+
+def underwaterCablesBaseline(G):
+    V, E = G # Split the Graph into Vertices and Edges
+    MST = [] # Establish the MST
+    total_cost = 0
+
+    if len(V) == 0: # Base case
+        return MST, total_cost
+
+    connected = {V[0]} # Start with any vertex in the graph
+
+    while len(connected) < len(V):
+        cheapest = None
+
+        for u, v, cost in E: # Find the cheapest edge crossing the cut
+            if (u in connected) != (v in connected):
+                if cheapest is None or cost < cheapest[2]:
+                    cheapest = (u, v, cost)
+
+        if cheapest is None: # The connected islands cannot reach the remaining islands
+            return "No spanning tree exists"
+
+        u, v, cost = cheapest
+        MST.append(cheapest)
+        total_cost = total_cost + cost
+
+        if u in connected:
+            connected.add(v)
+        else:
+            connected.add(u)
+
+    return MST, total_cost
