@@ -1,32 +1,54 @@
 # Empirical Evaluation
 
-## Overview
+## Method
 
+`src/benchmark.py` generates reproducible connected weighted graphs. Each graph
+starts with a spanning tree and receives ten additional edges, so the
+algorithms are measured on the same graph sizes and edge sets. One warm-up run
+is discarded, then five timed runs are recorded. The reported average is the
+arithmetic mean of those five runs; the CSV also contains the median, minimum,
+maximum, standard deviation, and every individual trial.
 
+Run the full comparison with:
+
+```text
+python src/benchmark.py --algorithm both --extra-edges 10
+```
+
+The benchmark validates that each result contains exactly `|V| - 1` edges and
+that the baseline and greedy algorithms return the same MST cost.
 
 ## Benchmarking Results
 
-| Vertices | Edges | Edge Density | MST Cost | Average Runtime (ms) | Trial 1 (ms) | Trial 2 (ms) | Trial 3 (ms) | Trial 4 (ms) | Trial 5 (ms) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 10 | 9 | 20.00% | 4,732 | 0.040780 | 0.084400 | 0.038000 | 0.029200 | 0.026700 | 0.025600 |
-| 20 | 19 | 10.00% | 10,058 | 0.054420 | 0.062400 | 0.055300 | 0.052300 | 0.051400 | 0.050700 |
-| 30 | 29 | 6.67% | 15,921 | 0.079760 | 0.087200 | 0.080100 | 0.077900 | 0.076600 | 0.077000 |
-| 40 | 39 | 5.00% | 17,639 | 0.106620 | 0.113800 | 0.132800 | 0.096200 | 0.095500 | 0.094800 |
-| 50 | 49 | 4.00% | 25,413 | 0.123740 | 0.130700 | 0.129400 | 0.120300 | 0.119400 | 0.118900 |
-| 60 | 59 | 3.33% | 27,172 | 0.166840 | 0.214900 | 0.150800 | 0.146900 | 0.146500 | 0.175100 |
-| 70 | 69 | 2.86% | 36,655 | 0.177500 | 0.189300 | 0.179000 | 0.174300 | 0.172100 | 0.172800 |
-| 80 | 79 | 2.50% | 39,412 | 0.213240 | 0.211100 | 0.226100 | 0.189900 | 0.231700 | 0.207400 |
-| 90 | 89 | 2.22% | 44,779 | 0.483360 | 0.796000 | 0.434600 | 0.382000 | 0.388000 | 0.416200 |
-| 100 | 99 | 2.00% | 50,497 | 0.484900 | 0.527500 | 0.490900 | 0.476100 | 0.453800 | 0.476200 |
-| 150 | 149 | 1.33% | 73,753 | 0.692980 | 0.677800 | 0.734300 | 0.706500 | 0.668600 | 0.677700 |
-| 200 | 199 | 1.00% | 99,755 | 1.021680 | 0.902800 | 0.973700 | 0.923100 | 1.289300 | 1.019500 |
-| 300 | 299 | 0.67% | 156,856 | 1.284540 | 1.555300 | 1.089300 | 1.285600 | 1.308100 | 1.184400 |
-| 400 | 399 | 0.50% | 199,076 | 1.573140 | 2.403000 | 1.859900 | 1.600700 | 0.991400 | 1.010700 |
-| 500 | 499 | 0.40% | 239,906 | 1.870900 | 2.238500 | 2.378000 | 2.234900 | 1.295600 | 1.207500 |
-| 750 | 749 | 0.27% | 386,851 | 2.816180 | 1.992300 | 1.960900 | 3.053700 | 3.575300 | 3.498700 |
-| 1,000 | 999 | 0.20% | 513,353 | 4.037260 | 7.647100 | 3.284200 | 4.134000 | 2.557600 | 2.563400 |
+The following measurements were produced on Python 3.14.7 with seed `202`.
 
-
+| Algorithm | Vertices | Edges | Edge Density | MST Cost | Average (ms) | Median (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline | 10 | 19 | 42.22% | 2,173 | 0.014440 | 0.013600 |
+| Baseline | 20 | 29 | 15.26% | 6,313 | 0.057000 | 0.053000 |
+| Baseline | 50 | 59 | 4.82% | 23,338 | 0.194740 | 0.196500 |
+| Baseline | 100 | 109 | 2.20% | 50,694 | 0.596920 | 0.497300 |
+| Baseline | 200 | 209 | 1.05% | 101,794 | 2.313680 | 2.078300 |
+| Baseline | 500 | 509 | 0.41% | 244,548 | 15.873620 | 16.002100 |
+| Baseline | 1,000 | 1,009 | 0.20% | 515,579 | 69.384100 | 67.985500 |
+| Greedy | 10 | 19 | 42.22% | 2,173 | 0.020720 | 0.015200 |
+| Greedy | 20 | 29 | 15.26% | 6,313 | 0.024300 | 0.023400 |
+| Greedy | 50 | 59 | 4.82% | 23,338 | 0.068240 | 0.052000 |
+| Greedy | 100 | 109 | 2.20% | 50,694 | 0.106840 | 0.106400 |
+| Greedy | 200 | 209 | 1.05% | 101,794 | 0.217260 | 0.218100 |
+| Greedy | 500 | 509 | 0.41% | 244,548 | 0.732160 | 0.565900 |
+| Greedy | 1,000 | 1,009 | 0.20% | 515,579 | 1.317060 | 1.294500 |
 
 ## Analysis
 
+Both algorithms return the same minimum cable cost for every graph size,
+confirming correctness on the generated inputs. The baseline repeatedly scans
+all edges while it grows the connected set, so its runtime increases much more
+quickly as the graph grows. The greedy implementation sorts the edges once and
+uses disjoint-set operations to reject cycles; it is substantially faster at
+1,000 vertices in this experiment.
+
+The timings are empirical rather than proofs of complexity. Hardware,
+interpreter state, and background system activity can change individual
+measurements. The generated CSV and plots notebook provide the complete trial
+data for further analysis.
