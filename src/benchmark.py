@@ -1,4 +1,4 @@
-"""Benchmark the baseline and greedy minimum-spanning-tree algorithms.
+"""Benchmark the brute-force baseline, Prim's, and Kruskal's algorithms.
 
 Run from the repository root, for example:
 
@@ -21,9 +21,13 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 try:
-    from .methods import underwaterCablesBaseline, underwaterCablesGreedy
+    from .methods import (
+        underwaterCablesBaseline,
+        underwaterCablesGreedy,
+        underwaterCablesPrim,
+    )
 except ImportError:
-    from methods import underwaterCablesBaseline, underwaterCablesGreedy
+    from methods import underwaterCablesBaseline, underwaterCablesGreedy, underwaterCablesPrim
 
 
 Edge = tuple[int, int, int]
@@ -31,6 +35,7 @@ Graph = tuple[list[int], list[Edge]]
 Algorithm = Callable[[Graph], tuple[list[Edge], int] | str]
 ALGORITHMS: dict[str, Algorithm] = {
     "baseline": underwaterCablesBaseline,
+    "prim": underwaterCablesPrim,
     "greedy": underwaterCablesGreedy,
 }
 
@@ -138,7 +143,7 @@ def _run_algorithm(
         algorithm = ALGORITHMS[algorithm_name]
     except KeyError as error:
         raise ValueError(
-            f"unknown algorithm {algorithm_name!r}; choose baseline or greedy"
+            f"unknown algorithm {algorithm_name!r}; choose baseline, prim, or greedy"
         ) from error
 
     result = algorithm(graph)
@@ -174,7 +179,7 @@ def benchmark(
     if warmups < 0:
         raise ValueError("warmups must be non-negative")
     if algorithm not in ALGORITHMS:
-        raise ValueError("algorithm must be 'baseline' or 'greedy'")
+        raise ValueError("algorithm must be 'baseline', 'prim', or 'greedy'")
 
     rng = random.Random(seed)
     results: list[BenchmarkResult] = []
@@ -213,7 +218,7 @@ def benchmark(
 def benchmark_suite(
     sizes: Sequence[int],
     *,
-    algorithms: Sequence[str] = ("baseline", "greedy"),
+    algorithms: Sequence[str] = ("prim", "greedy"),
     extra_edges: int = 0,
     trials: int = 3,
     seed: int = 202,
@@ -319,7 +324,11 @@ def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     algorithms = list(dict.fromkeys(result.algorithm for result in results))
-    colors = {"baseline": "tab:blue", "greedy": "tab:orange"}
+    colors = {
+        "baseline": "tab:green",
+        "prim": "tab:blue",
+        "greedy": "tab:orange",
+    }
     figure, axes = plt.subplots(2, 2, figsize=(12, 8))
     runtime_axis, scaling_axis, cost_axis, density_axis = axes.flat
 
@@ -380,7 +389,7 @@ def write_plots_notebook(output_path: Path) -> None:
                 "source": [
                     "# Underwater Cables Empirical Results\n",
                     "\n",
-                    "Compare the baseline Prim-style scan with Kruskal's greedy algorithm."
+                    "Compare the brute-force baseline, scan-based Prim's, and Kruskal's algorithms."
                 ],
             },
             {
@@ -459,9 +468,12 @@ def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--algorithm",
-        choices=("baseline", "greedy", "both"),
+        choices=("baseline", "prim", "greedy", "both", "all"),
         default="greedy",
-        help="algorithm(s) to benchmark; 'both' compares the implementations",
+        help=(
+            "algorithm(s) to benchmark; 'both' compares Prim and Kruskal, "
+            "'all' includes brute force and should use small graph sizes"
+        ),
     )
     parser.add_argument(
         "--extra-edges",
@@ -504,7 +516,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     args = _parse_args(arguments)
     if any(size < 1 for size in args.sizes):
         raise SystemExit("All benchmark sizes must be at least 1.")
-    algorithms = ("baseline", "greedy") if args.algorithm == "both" else (args.algorithm,)
+    if args.algorithm == "both":
+        algorithms = ("prim", "greedy")
+    elif args.algorithm == "all":
+        algorithms = ("baseline", "prim", "greedy")
+    else:
+        algorithms = (args.algorithm,)
     results = benchmark_suite(
         args.sizes,
         algorithms=algorithms,
