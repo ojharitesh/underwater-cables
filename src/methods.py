@@ -26,37 +26,98 @@ class DSU: # Disjoint Set Union
             self.parent[found_y] = found_x
             self.rank[found_x] = self.rank[found_x] + 1
 
+def _reaches_all_vertices(vertices, edges):
+    """Check whether the given edges connect every vertex using DFS."""
+    if not vertices:
+        return True
+
+    adjacency = {vertex: [] for vertex in vertices}
+    for u, v, _ in edges:
+        adjacency[u].append(v)
+        adjacency[v].append(u)
+
+    visited = set()
+    stack = [vertices[0]]
+    while stack:
+        vertex = stack.pop()
+        if vertex in visited:
+            continue
+        visited.add(vertex)
+        stack.extend(
+            neighbor for neighbor in adjacency[vertex] if neighbor not in visited
+        )
+
+    return len(visited) == len(vertices)
+
+
 def underwaterCablesBaseline(G):
-    V, E = G # Split the Graph into Vertices and Edges
-    MST = [] # Establish the MST
+    """Find an MST by checking every possible set of n - 1 edges."""
+    vertices, edges = G
+    if len(vertices) <= 1:
+        return [], 0
+
+    best_edges = None
+    best_cost = None
+    chosen = []
+
+    def search(edge_index):
+        nonlocal best_edges, best_cost
+        needed = len(vertices) - 1 - len(chosen)
+
+        if needed == 0:
+            # A connected set of n - 1 edges is a spanning tree.
+            if _reaches_all_vertices(vertices, chosen):
+                cost = sum(edge[2] for edge in chosen)
+                if best_cost is None or cost < best_cost:
+                    best_edges = chosen.copy()
+                    best_cost = cost
+            return
+
+        if len(edges) - edge_index < needed:
+            return
+
+        # Try both choices for this edge: include it, or leave it out.
+        chosen.append(edges[edge_index])
+        search(edge_index + 1)
+        chosen.pop()
+        search(edge_index + 1)
+
+    search(0)
+    if best_edges is None:
+        return "No spanning tree exists"
+
+    return best_edges, best_cost
+
+
+def underwaterCablesPrim(G):
+    """Find an MST by repeatedly scanning for the cheapest crossing edge."""
+    vertices, edges = G
+    selected = []
     total_cost = 0
 
-    if len(V) == 0: # Base case
-        return MST, total_cost
+    if not vertices:
+        return selected, total_cost
 
-    connected = {V[0]} # Start with any vertex in the graph
+    reached = {vertices[0]}
 
-    while len(connected) < len(V):
+    while len(reached) < len(vertices):
         cheapest = None
 
-        for u, v, cost in E: # Find the cheapest edge crossing the cut
-            if (u in connected) != (v in connected):
+        for u, v, cost in edges:
+            # A crossing edge has exactly one endpoint in the current tree.
+            if (u in reached) != (v in reached):
                 if cheapest is None or cost < cheapest[2]:
                     cheapest = (u, v, cost)
 
-        if cheapest is None: # The connected islands cannot reach the remaining islands
+        if cheapest is None:
             return "No spanning tree exists"
 
         u, v, cost = cheapest
-        MST.append(cheapest)
-        total_cost = total_cost + cost
+        selected.append(cheapest)
+        total_cost += cost
+        reached.add(v if u in reached else u)
 
-        if u in connected:
-            connected.add(v)
-        else:
-            connected.add(u)
-
-    return MST, total_cost
+    return selected, total_cost
 
 def underwaterCablesGreedy(G):
     V, E = G # Split the Graph into Vertices and Edges

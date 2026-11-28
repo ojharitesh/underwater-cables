@@ -76,6 +76,8 @@ Algorithm BruteForceMST(islands, cables):
 
 ## Algorithmic Strategies
 
+---
+
 ### Prim’s algorithm
 
 We will be using Prim's Algorithm as one of our two algorithmic strategy to compare with the baseline brute force approach. Prim’s starts at any island and grows one connected tree. In each round, we scan all cable routes and pick the cheapest one with exactly one endpoint already in the tree. We add that cable and its other endpoint. If no cable can reach a new island, the graph is disconnected.

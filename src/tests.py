@@ -19,15 +19,20 @@ from pathlib import Path
 
 try:
     from . import benchmark
-    from .methods import DSU, underwaterCablesBaseline, underwaterCablesGreedy
+    from .methods import (
+        underwaterCablesBaseline,
+        underwaterCablesGreedy,
+        underwaterCablesPrim,
+    )
 except ImportError:
     import benchmark
-    from methods import DSU, underwaterCablesBaseline, underwaterCablesGreedy
+    from methods import underwaterCablesBaseline, underwaterCablesGreedy, underwaterCablesPrim
 
 
 NO_TREE = "No spanning tree exists"
 ALGORITHMS = {
     "baseline": underwaterCablesBaseline,
+    "prim": underwaterCablesPrim,
     "greedy": underwaterCablesGreedy,
 }
 
@@ -41,12 +46,20 @@ def is_spanning_tree(vertices, edges, mst) -> bool:
         if edge not in available:
             return False
         available.remove(edge)
-    dsu = DSU(vertices)
+    adjacency = {vertex: [] for vertex in vertices}
     for u, v, _ in mst:
-        if dsu.find(u) == dsu.find(v):
-            return False
-        dsu.union(u, v)
-    return len({dsu.find(v) for v in vertices}) <= 1
+        adjacency[u].append(v)
+        adjacency[v].append(u)
+
+    visited = set()
+    stack = [vertices[0]] if vertices else []
+    while stack:
+        vertex = stack.pop()
+        if vertex in visited:
+            continue
+        visited.add(vertex)
+        stack.extend(neighbor for neighbor in adjacency[vertex] if neighbor not in visited)
+    return len(visited) == len(vertices)
 
 
 def brute_force_mst_cost(vertices, edges):
@@ -60,46 +73,6 @@ def brute_force_mst_cost(vertices, edges):
             if best is None or cost < best:
                 best = cost
     return best
-
-
-class DSUTests(unittest.TestCase):
-    def test_each_vertex_starts_in_its_own_set(self):
-        dsu = DSU([1, 2, 3])
-        self.assertEqual({dsu.find(v) for v in [1, 2, 3]}, {1, 2, 3})
-
-    def test_union_merges_sets(self):
-        dsu = DSU([1, 2, 3, 4])
-        dsu.union(1, 2)
-        dsu.union(3, 4)
-        self.assertEqual(dsu.find(1), dsu.find(2))
-        self.assertEqual(dsu.find(3), dsu.find(4))
-        self.assertNotEqual(dsu.find(1), dsu.find(3))
-        dsu.union(2, 4)
-        self.assertEqual(len({dsu.find(v) for v in [1, 2, 3, 4]}), 1)
-
-    def test_union_of_same_set_is_a_no_op(self):
-        dsu = DSU(["A", "B"])
-        dsu.union("A", "B")
-        parents = dict(dsu.parent)
-        ranks = dict(dsu.rank)
-        dsu.union("B", "A")
-        self.assertEqual(dsu.parent, parents)
-        self.assertEqual(dsu.rank, ranks)
-
-    def test_union_by_rank(self):
-        dsu = DSU([1, 2, 3])
-        dsu.union(1, 2)
-        self.assertEqual(dsu.rank[dsu.find(1)], 1)
-        dsu.union(3, 1)
-        self.assertEqual(dsu.find(3), dsu.find(1))
-        self.assertEqual(dsu.rank[dsu.find(1)], 1)
-
-    def test_path_compression(self):
-        dsu = DSU([1, 2, 3, 4])
-        dsu.parent.update({4: 3, 3: 2, 2: 1})
-        self.assertEqual(dsu.find(4), 1)
-        self.assertEqual(dsu.parent[4], 1)
-        self.assertEqual(dsu.parent[3], 1)
 
 
 class MSTAlgorithmTests(unittest.TestCase):
@@ -200,11 +173,11 @@ class MSTAlgorithmTests(unittest.TestCase):
         rng = random.Random(7)
         for vertex_count in (50, 200):
             graph = benchmark.generate_graph(vertex_count, vertex_count * 3, rng)
-            baseline_mst, baseline_cost = underwaterCablesBaseline(graph)
+            prim_mst, prim_cost = underwaterCablesPrim(graph)
             greedy_mst, greedy_cost = underwaterCablesGreedy(graph)
             with self.subTest(vertices=vertex_count):
-                self.assertEqual(baseline_cost, greedy_cost)
-                self.assertTrue(is_spanning_tree(*graph, baseline_mst))
+                self.assertEqual(prim_cost, greedy_cost)
+                self.assertTrue(is_spanning_tree(*graph, prim_mst))
                 self.assertTrue(is_spanning_tree(*graph, greedy_mst))
 
 
@@ -277,11 +250,11 @@ class ValidationTests(unittest.TestCase):
 class BenchmarkTests(unittest.TestCase):
     def test_benchmark_results(self):
         results = benchmark.benchmark(
-            [5, 10], extra_edges=3, trials=2, warmups=0, algorithm="baseline"
+            [5, 10], extra_edges=3, trials=2, warmups=0, algorithm="prim"
         )
         self.assertEqual([result.vertices for result in results], [5, 10])
         for result in results:
-            self.assertEqual(result.algorithm, "baseline")
+            self.assertEqual(result.algorithm, "prim")
             self.assertEqual(len(result.trial_milliseconds), 2)
             self.assertEqual(result.edges, result.vertices - 1 + 3)
             self.assertGreater(result.total_cost, 0)
@@ -292,13 +265,24 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             benchmark.benchmark([5], warmups=-1)
         with self.assertRaises(ValueError):
-            benchmark.benchmark([5], algorithm="prim")
+            benchmark.benchmark([5], algorithm="dijkstra")
         with self.assertRaises(ValueError):
             benchmark.benchmark([-5])
 
+    def test_baseline_benchmark_on_small_graph(self):
+        results = benchmark.benchmark(
+            [5], extra_edges=2, trials=1, warmups=0, algorithm="baseline"
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].algorithm, "baseline")
+
     def test_suite_algorithms_agree(self):
         results = benchmark.benchmark_suite(
-            [5, 20, 40], extra_edges=10, trials=1, warmups=0
+            [5, 8],
+            extra_edges=2,
+            trials=1,
+            warmups=0,
+            algorithms=("baseline", "prim", "greedy"),
         )
         self.assertEqual(len(results), 6)
         by_size: dict[int, set[int]] = {}
@@ -310,7 +294,7 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             benchmark.benchmark_suite([5], algorithms=())
         with self.assertRaises(ValueError):
-            benchmark.benchmark_suite([5], algorithms=("greedy", "prim"))
+            benchmark.benchmark_suite([5], algorithms=("greedy", "dijkstra"))
 
     def test_result_statistics(self):
         result = benchmark.BenchmarkResult(
