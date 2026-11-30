@@ -191,4 +191,10 @@ def kruskals_DFS(n, edges):
 
 ## Complexity Analysis
 
+Let $n$ be the number of islands and $m$ be the number of possible cable routes.
+
+Our brute-force baseline tries all $\binom{m}{n-1}$ ways to choose $n-1$ cables. For each choice, we use DFS to check whether it connects all the islands, then add up the cable costs if it does. Checking one choice takes $O(n)$ time because it contains only $n-1$ cables. The overall running time is $O\!\left(n\binom{m}{n-1}\right)$. As more routes become available, the number of combinations can grow quickly. That’s why we use brute force to verify the minimum cost on small graphs.
+
+Prim’s starts with one island and adds one more in each of its $n-1$ rounds on a connected graph. It scans all $m$ routes each round to find the cheapest cable that reaches a new island. We store the reached islands in a set, so checking whether an island has been reached takes $O(1)$ time on average. This gives our Prim’s implementation an expected running time of $O(nm)$.
+
 The DFS-based implementation is slower asymptotically than the usual DSU-based Kruskal algorithm. Sorting the $m$ edges costs $O(m\log m)$. For each candidate edge, DFS can visit up to  $n$  vertices, and the implementation scans the current MST edge list (at most $n-1$ edges) for each visited vertex. A cycle check therefore takes up to $O(n^2)$ time, giving a conservative total bound of $O(mn^2 + m\log m)$.
