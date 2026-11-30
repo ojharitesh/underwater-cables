@@ -116,9 +116,9 @@ def kruskals_DFS(n, edges):
     mst = [] # The MST graph
     total_cost = 0
 
-    sorted_edges = sorted(edges, key=lambda x: x[0]) # Sorts edges in ascending order of cost/weight
+    sorted_edges = sorted(edges, key=lambda x: x[2]) # Sorts edges in ascending order of cost/weight
     
-    for cost, x, y in sorted_edges:
+    for x, y, cost in sorted_edges:
 
         # Check if adding the edge creates a cycle using Depth-First Search
         if not DFS(x, y, mst):
