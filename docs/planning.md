@@ -138,71 +138,57 @@ as the number of islands and possible cable routes grows.
 
 ### Kruskal's Algorithm
 
-To efficiently find the smallest possible total cost of connecting all islands, we will use a different greedy approach based on **Kruskal’s algorithm**. The algorithm sorts all available cable routes by increasing installation cost and repeatedly chooses the cheapest edge that does not create a cycle. A cycle would add an unnecessary cable because its endpoints already have a path connecting them.
+This implementation of **Kruskal's Algorithm** uses a depth-first search function to determine whether adding an edge would create a cycle in the mst graph. The goal of Kruskal's Algorithm is to take a graph with edges connecting the vertices, go through all the edges from ascending price order, and create a minimum spanning tree graph that costs the least amount in edge cost. 
 
-For the algorithm to work efficiently, we use a **Disjoint Set Union (DSU)** data structure. DSU initially places each island in its own component. The `find` operation identifies the component an island belongs to, while `union` merges two components after we select a cable connecting them. If two islands already belong to the same component, adding a cable between them would create a cycle.
+To start, we implement a DFS function that will use the depth-first search to check whether putting the edge in the mst would create a cycle. It does this by taking the two vertices with the first one being the starting vertex in the function, the second being the target vertex, and then the current mst graph being created. A stack is used to check the most recently added vertices until the entire mst is checked for potential cycles. The while loop will run everytime a new vertex is added to stack. This loop will take the vertex in the stack, remove it, and check whether this vertex is the target. If it is, the edge would create a cycle so the function returns true so the edge won't be made. If not, the current vertex is added to a visted list that will make sure the vertex hasn't been visited before. Then the function checks through all the edges in the mst graph to check which vertex to check next and put that in the stack. In the end, the function will return true if the edge would create a cycle, or false if the edge would be fine to create. 
 
-Our DSU uses path compression in `find` and union by rank in `union` to keep these operations efficient. The class includes:
+**Kruskals Algorithm** can now be implemented using this DFS function. The algorithm takes an input of n amount of vertices in the used graph and a list of edges that connect the vertices together currently. The algorithm sorts the edges from ascending order of cost. Then for every edge in the graph until the mst contains (vertices - 1) amounts of edges, the algorithm calls the DFS function on the edge to determine whether to put it in the mst. If DFS allows the edge, the edge is added to the mst and the cost is added to the total cost. The algorithm ends when the mst contains (vertices - 1) amount of edges. If the mst does not contain (vertices - 1) amount of edges at the end of checking all the edges, then the algorithm cannot create an mst and None is returned. 
 
-```text
-class DSU:
-    initialize(vertices):
-        parent = empty map
-        rank = empty map
-
-        for each vertex v in vertices:
-            parent[v] = v
-            rank[v] = 0
-
-    find(x):
-        if parent[x] != x:
-            parent[x] = find(parent[x])
-        return parent[x]
-
-    union(x, y):
-        found_x = find(x)
-        found_y = find(y)
-
-        if found_x == found_y:
-            return
-
-        if rank[found_x] < rank[found_y]:
-            parent[found_x] = found_y
-        else if rank[found_x] > rank[found_y]:
-            parent[found_y] = found_x
-        else:
-            parent[found_y] = found_x
-            rank[found_x] = rank[found_x] + 1
 ```
+def DFS(start, target, graph): # Depth-First Search Function
+    input: start vertex, target vertex, current mst graph
+    output: boolean showing whether the two vertices would create a cycle if an edge is made
 
-To find the MST, the algorithm starts with an empty set of selected edges and initializes DSU so that each island belongs to its own component. It then sorts all edges in ascending order of cost. For each edge, it checks whether the endpoints belong to different components. If they do, the algorithm adds the edge to the MST, updates the total cost, and merges the components. Otherwise, it skips the edge. The algorithm stops after selecting exactly $|V| - 1$ edges. If all edges have been considered without reaching this count, no spanning tree exists.
+    stack = list with starting vertex
+    visted_list = empty list
 
-This greedy choice is justified by the **MST cut property**. Each selected edge is a cheapest edge leaving one of the current components, so it can safely be added while preserving the possibility of completing a minimum spanning tree. Repeating these safe choices connects all islands at the minimum total installation cost.
+    while stack: # While there are vertices to explore, continue
+        current vertex = stack.pop() # Explores the most recently added vertex first
+        if current vertex is equal to the target vertex : # If the stack contains the target then a cycle would be made if the edge is implemented
+            return True
+        if current not in visted_list: # Check if the vertex has been visited before or not
+            visted_list.append(current) # Add the newly visted vertex to the list so the function does not have to check again 
+            for each edge in the current mst graph: # Checks every edge in the MST and checks which direction the edge is going
+                if x == current and y not in visted_list: # Check if its the first vertex
+                    stack.append(y) # Start at y now
+                elif y == current and x not in visted_list: # Check if its the other vertex
+                    stack.append(x) # Start at x now
+    return False
 
-```text
-Algorithm underwaterCablesGreedy(G):
-    input: Weighted, undirected graph G = (V, E)
-    output: MST and its total cost, or failure if disconnected
-
-    MST = empty set
+def kruskals_DFS(n, edges):
+    # input: n = number of vertices. edges = list that contains the two vertices connected by an edge and then the cost [vertex1, vertex2, cost]
+    mst = empty list # The MST graph
     total_cost = 0
 
-    if size(V) <= 1:
-        return MST, total_cost
+    sorted_edges = Sorts edges in ascending order of cost/weight
+    
+    for cost and the two vertices being checked in sorted_edges:
 
-    dsu = DSU(V)
-    sorted_edges = sort E by increasing cost
+        # Check if adding the edge creates a cycle using Depth-First Search
+        if not DFS(x, y, mst):
 
-    for each edge (u, v, cost) in sorted_edges:
-        if dsu.find(u) != dsu.find(v):
-            Add (u, v, cost) to MST
-            total_cost = total_cost + cost
-            dsu.union(u, v)
+            mst.append((x, y, cost))
+            total_cost += cost
 
-            if size(MST) == size(V) - 1:
-                return MST, total_cost
+        if len(mst) == n - 1: # a MST contains the number of (vertices - 1) edges. So if this is reached, end algorithm
+            break
 
-    return "No spanning tree exists"
+    if len(mst) != n - 1: # If a MST cannot be created return nothing
+        return None, None
+
+    return mst, total_cost
 ```
 
 ## Complexity Analysis
+
+The **DFS approach** for **Kruskal's Algorithm** does not have the same asympotic running time as the traditional **Kruskal's Algorithm**. Typically, Kruskal's has a $O(n log(n))$ however due to the DFS function call to make sure the proposed edge does not create a cycle, the function has a different asympotic running time. The algorithm in the worst case will call the DFS function **the same amount of times as edges** so we can say the function is called $e$ times (e = amount of edges). Inside the DFS function, the for loop is called at most **the same number as the amount of vertices** since the mst can contain v - 1 edges. Therefore the full DFS function use equates to an asympotic running time of $O(e * v)$. **Sorting the edges in ascending order** as we have it in this algorithm has an asympotic running time of $O(e log(e))$. So in the end, the asympotic running time would be $O(e log(e) + e * v)$ and with **sum to the max** rule would be a finished asympotic running time of $O(e * v)$. 

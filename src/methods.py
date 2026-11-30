@@ -1,31 +1,3 @@
-class DSU: # Disjoint Set Union
-    def __init__(self, vertices): # Constructor
-        self.parent = {}
-        self.rank = {}
-
-        for v in vertices:
-            self.parent[v] = v
-            self.rank[v] = 0
-    def find(self, x): # Find the vertex to use in union
-        if self.parent[x] != x:
-            self.parent[x] = self.find(self.parent[x])
-        return self.parent[x]
-    
-    def union(self, x, y): # Check if the vertices are connected
-        found_x = self.find(x)
-        found_y = self.find(y)
-
-        if found_x == found_y:
-            return
-
-        if self.rank[found_x] < self.rank[found_y]:
-            self.parent[found_x] = found_y
-        elif self.rank[found_x] > self.rank[found_y]:
-            self.parent[found_y] = found_x
-        else:
-            self.parent[found_y] = found_x
-            self.rank[found_x] = self.rank[found_x] + 1
-
 def _reaches_all_vertices(vertices, edges):
     """Check whether the given edges connect every vertex using DFS."""
     if not vertices:
@@ -119,25 +91,46 @@ def underwaterCablesPrim(G):
 
     return selected, total_cost
 
-def underwaterCablesGreedy(G):
-    V, E = G # Split the Graph into Vertices and Edges
-    MST = [] # Establish the MST
+# DFS function used for Kruskals Alg and Kruskals Alg I used
+
+def DFS(start, target, graph): # Depth-First Search Function
+    stack = [start] # Starts a stack that will be used to figure out which vertices to visit. Starts with the starting vertex.
+    visted_list = [] # This list stores vertices that this function has already visited
+
+    while stack: # While there are vertices to explore, continue
+        current = stack.pop() # Explores the most recently added vertex first
+        if current == target: # If the stack contains the target then a cycle would be made if the edge is implemented
+            return True
+        if current not in visted_list: # Check if the vertex has been visited before or not
+            visted_list.append(current) # Add the newly visted vertex to the list so the function does not have to check again 
+            for x, y, cost in graph: # Checks every edge in the MST and checks which direction the edge is going
+                if x == current and y not in visted_list: # Check if its the first vertex
+                    stack.append(y) # Start at y now
+                elif y == current and x not in visted_list: # Check if its the other vertex
+                    stack.append(x) # Start at x now
+    return False
+
+def kruskals_DFS(n, edges):
+    # n = number of vertices
+    # edges = list that contains the two vertices connected by an edge and then the cost [vertex1, vertex2, cost]
+    mst = [] # The MST graph
     total_cost = 0
 
-    if len(V) <= 1: # Base case
-        return MST, total_cost
+    sorted_edges = sorted(edges, key=lambda x: x[0]) # Sorts edges in ascending order of cost/weight
+    
+    for cost, x, y in sorted_edges:
 
-    dsu = DSU(V)
-    sorted_edges = sorted(E, key=lambda edge: edge[2]) # Sort edges in ascending cost order
+        # Check if adding the edge creates a cycle using Depth-First Search
+        if not DFS(x, y, mst):
 
-    for u, v, cost in sorted_edges: # For every edge starting with the cheapest, check if the vertices are connected already. If not connected, connect.
-        if dsu.find(u) != dsu.find(v):
-            MST.append((u, v, cost))
-            total_cost = total_cost + cost
-            dsu.union(u, v)
+            mst.append((x, y, cost))
+            total_cost += cost
 
-            if len(MST) == len(V) - 1: # Once there are V - 1 edges, then the MST is completed
-                return MST, total_cost
+        if len(mst) == n - 1: # a MST contains the number of (vertices - 1) edges. So if this is reached, end algorithm
+            break
 
-    return "No spanning tree exists" # If edges cannot get to V - 1, then it cannot become a MST
+    if len(mst) != n - 1: # If a MST cannot be created return nothing
+        return None, None
+
+    return mst, total_cost
 
