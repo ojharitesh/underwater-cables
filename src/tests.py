@@ -19,22 +19,12 @@ from pathlib import Path
 
 try:
     from . import benchmark
-    from .methods import (
-        underwaterCablesBaseline,
-        underwaterCablesGreedy,
-        underwaterCablesPrim,
-    )
 except ImportError:
     import benchmark
-    from methods import underwaterCablesBaseline, underwaterCablesGreedy, underwaterCablesPrim
 
 
 NO_TREE = "No spanning tree exists"
-ALGORITHMS = {
-    "baseline": underwaterCablesBaseline,
-    "prim": underwaterCablesPrim,
-    "greedy": underwaterCablesGreedy,
-}
+ALGORITHMS = benchmark.ALGORITHMS
 
 
 def is_spanning_tree(vertices, edges, mst) -> bool:
@@ -173,12 +163,12 @@ class MSTAlgorithmTests(unittest.TestCase):
         rng = random.Random(7)
         for vertex_count in (50, 200):
             graph = benchmark.generate_graph(vertex_count, vertex_count * 3, rng)
-            prim_mst, prim_cost = underwaterCablesPrim(graph)
-            greedy_mst, greedy_cost = underwaterCablesGreedy(graph)
+            prim_mst, prim_cost = benchmark._run_algorithm("prim", graph)
+            kruskal_mst, kruskal_cost = benchmark._run_algorithm("kruskal", graph)
             with self.subTest(vertices=vertex_count):
-                self.assertEqual(prim_cost, greedy_cost)
+                self.assertEqual(prim_cost, kruskal_cost)
                 self.assertTrue(is_spanning_tree(*graph, prim_mst))
-                self.assertTrue(is_spanning_tree(*graph, greedy_mst))
+                self.assertTrue(is_spanning_tree(*graph, kruskal_mst))
 
 
 class GenerateGraphTests(unittest.TestCase):
@@ -194,7 +184,7 @@ class GenerateGraphTests(unittest.TestCase):
                 self.assertEqual(len(pairs), len(set(pairs)))
                 self.assertTrue(all(u != v for u, v, _ in edges))
                 self.assertTrue(all(1 <= cost <= 1_000 for _, _, cost in edges))
-                self.assertIsInstance(underwaterCablesGreedy((vertices, edges)), tuple)
+                self.assertIsInstance(benchmark.ALGORITHMS["kruskal"]((vertices, edges)), tuple)
 
     def test_chain_topology_includes_consecutive_edges(self):
         _, edges = benchmark.generate_graph(10, 0, random.Random(1), topology="chain")
@@ -244,7 +234,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_run_algorithm_rejects_disconnected_graph(self):
         with self.assertRaises(RuntimeError):
-            benchmark._run_algorithm("greedy", ([0, 1], []))
+            benchmark._run_algorithm("kruskal", ([0, 1], []))
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -282,7 +272,7 @@ class BenchmarkTests(unittest.TestCase):
             extra_edges=2,
             trials=1,
             warmups=0,
-            algorithms=("baseline", "prim", "greedy"),
+            algorithms=("baseline", "prim", "kruskal"),
         )
         self.assertEqual(len(results), 6)
         by_size: dict[int, set[int]] = {}
@@ -294,7 +284,7 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             benchmark.benchmark_suite([5], algorithms=())
         with self.assertRaises(ValueError):
-            benchmark.benchmark_suite([5], algorithms=("greedy", "dijkstra"))
+            benchmark.benchmark_suite([5], algorithms=("kruskal", "dijkstra"))
 
     def test_result_statistics(self):
         result = benchmark.BenchmarkResult(

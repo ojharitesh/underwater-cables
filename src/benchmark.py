@@ -1,4 +1,4 @@
-"""Benchmark the brute-force baseline, Prim's, and Kruskal's algorithms.
+"""Benchmark the brute-force baseline, Prim's, and DFS-based Kruskal's algorithms.
 
 Run from the repository root, for example:
 
@@ -22,21 +22,33 @@ from typing import Callable, Sequence
 
 try:
     from .methods import (
+        kruskals_DFS,
         underwaterCablesBaseline,
-        underwaterCablesGreedy,
         underwaterCablesPrim,
     )
 except ImportError:
-    from methods import underwaterCablesBaseline, underwaterCablesGreedy, underwaterCablesPrim
+    from methods import underwaterCablesBaseline, underwaterCablesPrim, kruskals_DFS
 
 
 Edge = tuple[int, int, int]
 Graph = tuple[list[int], list[Edge]]
 Algorithm = Callable[[Graph], tuple[list[Edge], int] | str]
+
+
+def _run_kruskal(graph: Graph) -> tuple[list[Edge], int] | str:
+    """Adapt the DFS Kruskal function to the benchmark's graph API."""
+    if not graph[0]:
+        return [], 0
+    mst, total_cost = kruskals_DFS(len(graph[0]), graph[1])
+    if mst is None or total_cost is None:
+        return "No spanning tree exists"
+    return mst, total_cost
+
+
 ALGORITHMS: dict[str, Algorithm] = {
     "baseline": underwaterCablesBaseline,
     "prim": underwaterCablesPrim,
-    "greedy": underwaterCablesGreedy,
+    "kruskal": _run_kruskal,
 }
 
 
@@ -49,7 +61,7 @@ class BenchmarkResult:
     average_milliseconds: float
     total_cost: int
     trial_milliseconds: tuple[float, ...]
-    algorithm: str = "greedy"
+    algorithm: str = "kruskal"
 
     @property
     def minimum_milliseconds(self) -> float:
@@ -143,7 +155,7 @@ def _run_algorithm(
         algorithm = ALGORITHMS[algorithm_name]
     except KeyError as error:
         raise ValueError(
-            f"unknown algorithm {algorithm_name!r}; choose baseline, prim, or greedy"
+            f"unknown algorithm {algorithm_name!r}; choose baseline, prim, or kruskal"
         ) from error
 
     result = algorithm(graph)
@@ -169,7 +181,7 @@ def benchmark(
     extra_edges: int = 0,
     trials: int = 3,
     seed: int = 202,
-    algorithm: str = "greedy",
+    algorithm: str = "kruskal",
     warmups: int = 1,
     topology: str = "random",
 ) -> list[BenchmarkResult]:
@@ -179,7 +191,7 @@ def benchmark(
     if warmups < 0:
         raise ValueError("warmups must be non-negative")
     if algorithm not in ALGORITHMS:
-        raise ValueError("algorithm must be 'baseline', 'prim', or 'greedy'")
+        raise ValueError("algorithm must be 'baseline', 'prim', or 'kruskal'")
 
     rng = random.Random(seed)
     results: list[BenchmarkResult] = []
@@ -218,7 +230,7 @@ def benchmark(
 def benchmark_suite(
     sizes: Sequence[int],
     *,
-    algorithms: Sequence[str] = ("prim", "greedy"),
+    algorithms: Sequence[str] = ("prim", "kruskal"),
     extra_edges: int = 0,
     trials: int = 3,
     seed: int = 202,
@@ -290,7 +302,7 @@ def write_empirical_results(
         for trial_number in range(1, trial_count + 1)
     )
     with output_path.open("w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.writer(csv_file)
+        writer = csv.writer(csv_file, lineterminator="\n")
         writer.writerow(header)
         for result in results:
             possible_edges = result.vertices * (result.vertices - 1) / 2
@@ -327,7 +339,7 @@ def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
     colors = {
         "baseline": "tab:green",
         "prim": "tab:blue",
-        "greedy": "tab:orange",
+        "kruskal": "tab:orange",
     }
     figure, axes = plt.subplots(2, 2, figsize=(12, 8))
     runtime_axis, scaling_axis, cost_axis, density_axis = axes.flat
@@ -389,7 +401,7 @@ def write_plots_notebook(output_path: Path) -> None:
                 "source": [
                     "# Underwater Cables Empirical Results\n",
                     "\n",
-                    "Compare the brute-force baseline, scan-based Prim's, and Kruskal's algorithms."
+                    "Compare the brute-force baseline, scan-based Prim's, and DFS-based Kruskal's algorithms."
                 ],
             },
             {
@@ -421,7 +433,7 @@ def write_plots_notebook(output_path: Path) -> None:
                     "    plt.plot(vertices, runtime, marker='o', label=algorithm)\n",
                     "plt.xlabel('Number of vertices')\n",
                     "plt.ylabel('Average runtime (milliseconds)')\n",
-                    "plt.title('Baseline versus Greedy Runtime')\n",
+                    "plt.title('Baseline, Prim, and DFS Kruskal Runtime')\n",
                     "plt.legend()\n",
                     "plt.grid(True, alpha=0.3)\n",
                     "plt.tight_layout()\n",
@@ -468,8 +480,8 @@ def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--algorithm",
-        choices=("baseline", "prim", "greedy", "both", "all"),
-        default="greedy",
+        choices=("baseline", "prim", "kruskal", "both", "all"),
+        default="both",
         help=(
             "algorithm(s) to benchmark; 'both' compares Prim and Kruskal, "
             "'all' includes brute force and should use small graph sizes"
@@ -517,9 +529,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if any(size < 1 for size in args.sizes):
         raise SystemExit("All benchmark sizes must be at least 1.")
     if args.algorithm == "both":
-        algorithms = ("prim", "greedy")
+        algorithms = ("prim", "kruskal")
     elif args.algorithm == "all":
-        algorithms = ("baseline", "prim", "greedy")
+        algorithms = ("baseline", "prim", "kruskal")
     else:
         algorithms = (args.algorithm,)
     results = benchmark_suite(
