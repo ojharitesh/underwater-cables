@@ -191,4 +191,4 @@ def kruskals_DFS(n, edges):
 
 ## Complexity Analysis
 
-The DFS-based implementation is slower asymptotically than the usual DSU-based Kruskal algorithm. Sorting the $|E|$ edges costs $O(|E|\log|E|)$. For each candidate edge, DFS can visit up to $|V|$ vertices, and the implementation scans the current MST edge list (at most $|V|-1$ edges) for each visited vertex. A cycle check therefore takes up to $O(|V|^2)$, giving a conservative total bound of $O(|E||V|^2 + |E|\log|E|)$.
+The DFS-based implementation is slower asymptotically than the usual DSU-based Kruskal algorithm. Sorting the $m$ edges costs $O(m\log m)$. For each candidate edge, DFS can visit up to  $n$  vertices, and the implementation scans the current MST edge list (at most $n-1$ edges) for each visited vertex. A cycle check therefore takes up to $O(n^2)$ time, giving a conservative total bound of $O(mn^2 + m\log m)$.
