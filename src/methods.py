@@ -91,7 +91,7 @@ def underwaterCablesPrim(G):
 
     return selected, total_cost
 
-# DFS function used for Kruskals Alg and Kruskals Alg I used
+# DFS function used for Kruskals Alg
 
 def DFS(start, target, graph): # Depth-First Search Function
     stack = [start] # Starts a stack that will be used to figure out which vertices to visit. Starts with the starting vertex.
@@ -129,7 +129,8 @@ def kruskals_DFS(n, edges):
         if len(mst) == n - 1: # a MST contains the number of (vertices - 1) edges. So if this is reached, end algorithm
             break
 
-    if len(mst) != n - 1: # If a MST cannot be created return nothing
+    if len(mst) != n - 1: # If a MST cannot be created return nothing. Also used for error handling.
+        print("Unable to create MST")
         return None, None
 
     return mst, total_cost
