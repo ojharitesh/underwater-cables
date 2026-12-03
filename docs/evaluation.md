@@ -8,7 +8,7 @@ We compare three minimum-spanning-tree algorithms:
 2. **Prim:** Grows one tree, scanning all input edges on each step to find its cheapest crossing edge.
 3. **Kruskal (DFS):** Sorts edges by cost and uses depth-first search through the current tree to reject edges that would form a cycle. This is the project's DFS-based implementation; it does **not** use a Disjoint Set Union (DSU).
 
-The 34 tests in [`tests.py`](../src/tests.py) cover empty and single-vertex graphs, parallel and equal-cost edges, zero and negative costs, trees, cycles, and disconnected graphs. They verify spanning-tree validity and cost, input immutability, graph generation and validation, benchmark behavior, and CSV/notebook/chart output. All three algorithms are checked against brute force on 40 random small graphs; Prim and Kruskal are also checked against each other on larger graphs. The test command is:
+The 37 tests in [`tests.py`](../src/tests.py) cover empty and single-vertex graphs, parallel and equal-cost edges, zero and negative costs, trees, cycles, and disconnected graphs. They verify spanning-tree validity and cost, input immutability, graph generation and validation, benchmark behavior, and CSV/notebook/chart output. All three algorithms are checked against brute force on 40 random small graphs; Prim and Kruskal are also checked against each other on larger graphs. The test command is:
 
 ```text
 python -m unittest discover -s src -p tests.py
@@ -28,7 +28,7 @@ We ran two graph families:
 Reproduce the measurements from the repository root:
 
 ```text
-python src/benchmark.py --algorithm all --sizes 10 20 50 100 200 --extra-edges 2 --trials 5 --warmups 1 --output assets/empirical_results.csv --chart assets/benchmark_chart.png
+python src/benchmark.py --algorithm all --sizes 10 20 50 100 200 --extra-edges 2 --trials 5 --warmups 1 --output assets/empirical_results.csv --chart assets/benchmark_chart.png --log-chart assets/benchmark_runtime_log.png
 python src/benchmark.py --algorithm all --sizes 4 5 6 7 --extra-edges 1000000 --trials 5 --warmups 1 --output assets/empirical_results_dense.csv --chart assets/benchmark_chart_dense.png
 ```
 
@@ -46,6 +46,11 @@ The measurements below were collected with Python 3.12.14 on Windows 11 on an In
 
 ![Benchmark results for sparse graphs](../assets/benchmark_chart.png)
 
+The separate log-scale runtime chart compares Prim and Kruskal without the
+baseline, whose much larger runtimes obscure their difference:
+
+![Log-scale runtime comparison for Prim and Kruskal](../assets/benchmark_runtime_log.png)
+
 ## Dense graphs
 
 | Vertices | Edges | Density | MST cost | Baseline (ms) | Prim (ms) | Kruskal (DFS) (ms) |
@@ -54,6 +59,10 @@ The measurements below were collected with Python 3.12.14 on Windows 11 on an In
 | 5 | 10 | 100.00% | 546 | 2.028440 | 0.015120 | 0.015520 |
 | 6 | 15 | 100.00% | 2,094 | 28.571180 | 0.023440 | 0.017680 |
 | 7 | 21 | 100.00% | 1,550 | 586.306080 | 0.035520 | 0.039580 |
+
+For these complete-graph results, the chart shows only runtime and runtime
+scaling; the MST cost and edge-density panels are omitted because they are
+misleading for this dense comparison.
 
 ![Benchmark results for dense graphs](../assets/benchmark_chart_dense.png)
 

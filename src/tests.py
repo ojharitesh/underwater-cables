@@ -16,6 +16,7 @@ import random
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     from . import benchmark
@@ -342,6 +343,51 @@ class OutputTests(unittest.TestCase):
         output = self.path / "chart.png"
         benchmark.write_chart(self.results, output)
         self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("matplotlib"), "matplotlib is not installed"
+    )
+    def test_write_chart_omits_bottom_panels_for_complete_graphs(self):
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        dense_results = [
+            benchmark.BenchmarkResult(4, 6, 1.0, 10, (1.0,), algorithm="prim"),
+            benchmark.BenchmarkResult(4, 6, 2.0, 10, (2.0,), algorithm="kruskal"),
+        ]
+        self.addCleanup(plt.close, "all")
+        with patch("matplotlib.pyplot.close"):
+            benchmark.write_chart(dense_results, self.path / "dense.png")
+        self.assertEqual(len(plt.gcf().axes), 2)
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("matplotlib"), "matplotlib is not installed"
+    )
+    def test_write_runtime_log_chart_compares_only_prim_and_kruskal(self):
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        output = self.path / "runtime_log.png"
+        self.addCleanup(plt.close, "all")
+        with patch("matplotlib.pyplot.close"):
+            benchmark.write_runtime_log_chart(self.results, output)
+            axis = plt.gcf().axes[0]
+            self.assertEqual(axis.get_yscale(), "log")
+            self.assertEqual(
+                [line.get_label() for line in axis.lines], ["Prim", "Kruskal"]
+            )
+        self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
+
+    def test_write_runtime_log_chart_requires_both_algorithms(self):
+        with self.assertRaisesRegex(ValueError, "both Prim and Kruskal"):
+            benchmark.write_runtime_log_chart(
+                [benchmark.BenchmarkResult(4, 6, 1.0, 10, (1.0,), algorithm="prim")],
+                self.path / "runtime_log.png",
+            )
 
 
 if __name__ == "__main__":

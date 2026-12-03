@@ -325,7 +325,7 @@ def write_empirical_results(
 
 
 def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
-    """Write a four-panel PNG chart from benchmark results."""
+    """Write a PNG chart, omitting cost and density panels for complete graphs."""
     try:
         import matplotlib.pyplot as plt
     except ImportError as error:
@@ -341,20 +341,23 @@ def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
         "prim": "tab:blue",
         "kruskal": "tab:orange",
     }
-    figure, axes = plt.subplots(2, 2, figsize=(12, 8))
-    runtime_axis, scaling_axis, cost_axis, density_axis = axes.flat
+    complete_graphs = bool(results) and all(
+        result.vertices >= 2
+        and result.edges == result.vertices * (result.vertices - 1) // 2
+        for result in results
+    )
+    if complete_graphs:
+        figure, axes = plt.subplots(1, 2, figsize=(12, 4))
+        runtime_axis, scaling_axis = axes
+        cost_axis = density_axis = None
+    else:
+        figure, axes = plt.subplots(2, 2, figsize=(12, 8))
+        runtime_axis, scaling_axis, cost_axis, density_axis = axes.flat
 
     for algorithm in algorithms:
         selected = [result for result in results if result.algorithm == algorithm]
         vertices = [result.vertices for result in selected]
         runtime = [result.average_milliseconds for result in selected]
-        costs = [result.total_cost for result in selected]
-        density = [
-            result.edges / (result.vertices * (result.vertices - 1) / 2) * 100
-            if result.vertices >= 2
-            else 0.0
-            for result in selected
-        ]
         label = algorithm.title()
         color = colors.get(algorithm)
         plot_options = {"label": label}
@@ -367,8 +370,16 @@ def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
             marker="o",
             **plot_options,
         )
-        cost_axis.plot(vertices, costs, marker="o", **plot_options)
-        density_axis.plot(vertices, density, marker="o", **plot_options)
+        if cost_axis is not None and density_axis is not None:
+            costs = [result.total_cost for result in selected]
+            density = [
+                result.edges / (result.vertices * (result.vertices - 1) / 2) * 100
+                if result.vertices >= 2
+                else 0.0
+                for result in selected
+            ]
+            cost_axis.plot(vertices, costs, marker="o", **plot_options)
+            density_axis.plot(vertices, density, marker="o", **plot_options)
 
     runtime_axis.set_title("Average Runtime")
     runtime_axis.set_xlabel("Vertices")
@@ -376,16 +387,57 @@ def write_chart(results: Sequence[BenchmarkResult], output_path: Path) -> None:
     scaling_axis.set_title("Runtime Scaling")
     scaling_axis.set_xlabel("Vertices")
     scaling_axis.set_ylabel("Milliseconds / vertex")
-    cost_axis.set_title("MST Cost")
-    cost_axis.set_xlabel("Vertices")
-    cost_axis.set_ylabel("Minimum total cost")
-    density_axis.set_title("Generated Edge Density")
-    density_axis.set_xlabel("Vertices")
-    density_axis.set_ylabel("Density (%)")
-    for axis in axes.flat:
+    if cost_axis is not None and density_axis is not None:
+        cost_axis.set_title("MST Cost")
+        cost_axis.set_xlabel("Vertices")
+        cost_axis.set_ylabel("Minimum total cost")
+        density_axis.set_title("Generated Edge Density")
+        density_axis.set_xlabel("Vertices")
+        density_axis.set_ylabel("Density (%)")
+    for axis in figure.axes:
         axis.grid(True, alpha=0.3)
         axis.legend()
     figure.suptitle("Underwater Cables Benchmark")
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=160, bbox_inches="tight")
+    plt.close(figure)
+
+
+def write_runtime_log_chart(
+    results: Sequence[BenchmarkResult], output_path: Path
+) -> None:
+    """Write a log-scale runtime comparison for Prim's and Kruskal's algorithms."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise RuntimeError(
+            "Creating a chart requires matplotlib; install it with "
+            "'python -m pip install matplotlib'."
+        ) from error
+
+    selected_results = {
+        algorithm: [result for result in results if result.algorithm == algorithm]
+        for algorithm in ("prim", "kruskal")
+    }
+    if any(not selected for selected in selected_results.values()):
+        raise ValueError("A log runtime chart requires both Prim and Kruskal results.")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    figure, axis = plt.subplots(figsize=(8, 5))
+    for algorithm, selected in selected_results.items():
+        axis.plot(
+            [result.vertices for result in selected],
+            [result.average_milliseconds for result in selected],
+            marker="o",
+            label=algorithm.title(),
+            color={"prim": "tab:blue", "kruskal": "tab:orange"}[algorithm],
+        )
+    axis.set_yscale("log")
+    axis.set_title("Prim vs. Kruskal Runtime")
+    axis.set_xlabel("Vertices")
+    axis.set_ylabel("Average runtime (milliseconds, log scale)")
+    axis.grid(True, which="both", alpha=0.3)
+    axis.legend()
     figure.tight_layout()
     figure.savefig(output_path, dpi=160, bbox_inches="tight")
     plt.close(figure)
@@ -520,6 +572,11 @@ def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
         default=Path("assets/benchmark_chart.png"),
         help="PNG chart output path",
     )
+    parser.add_argument(
+        "--log-chart",
+        type=Path,
+        help="optional log-scale Prim/Kruskal runtime PNG output path",
+    )
     return parser.parse_args(arguments)
 
 
@@ -546,6 +603,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     write_empirical_results(results, args.output)
     write_plots_notebook(args.notebook)
     write_chart(results, args.chart)
+    if args.log_chart is not None:
+        write_runtime_log_chart(results, args.log_chart)
 
     print("algorithm | vertices | edges | density | average (ms) | median (ms) | MST cost")
     print("-" * 82)
@@ -563,6 +622,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     print(f"\nCSV: {args.output}")
     print(f"Notebook: {args.notebook}")
     print(f"Chart: {args.chart}")
+    if args.log_chart is not None:
+        print(f"Log runtime chart: {args.log_chart}")
     return 0
 
 
