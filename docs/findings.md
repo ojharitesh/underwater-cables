@@ -146,3 +146,21 @@ benchmark is intentionally small because exhaustive enumeration becomes
 impractical as the number of routes grows. These measurements are specific
 to the machine, Python runtime, and generated inputs; very short timings can
 vary with timer overhead and system load.
+
+### Prim's Algorithm Evaluation
+
+Prim's implementation returned the same MST cost as the baseline and
+Kruskal's algorithm on every benchmark graph. The test suite also compares
+Prim against brute force on random small graphs, supporting the correctness
+of its selected edges and total cost.
+
+The implementation scans all routes on each step, so its running time is
+$O(nm)$. This was effective on the sparse benchmark graphs: at 200 islands
+and 201 routes, Prim took **6.229 ms**, compared with **10.892 ms** for the
+DFS-based Kruskal implementation. Prim's measured time increased from
+**0.027 ms** at 10 islands to **6.229 ms** at 200 islands. On complete graphs,
+the measured times ranged from **0.011 ms** at 4 islands to **0.036 ms** at
+7 islands, but these small inputs are not enough to assess large dense graphs.
+Since a complete graph has $m=\Theta(n^2)$ routes, this scan-based
+implementation has $O(n^3)$ time on dense inputs. The measured timings are
+machine- and workload-specific, especially at these very short durations.
