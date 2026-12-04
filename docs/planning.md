@@ -190,13 +190,6 @@ def kruskals_DFS(n, edges):
 
     return mst, total_cost
 ```
-## Correctness Analysis
-**Brute Force**: The brute-force algorithm has to be correct since it examines every single possible combination of $n - 1$ cables. The MST connecting the islands must contain $n - 1$ edges. Checking every single combination of this guarantees that every possible spanning tree is considered. For every combination of spanning tree, the algorithm uses Depth-First search to determine whether every island is reachable from a starting island. If this is true, the selected edges form a connected graph of $n - 1$ edges. This results in a MST, and the algorithm checks for the cheapest one. Therefore, finding the MST every time if one exists. 
-
-**Prim's Algorithm**: Prim's begins with one island and chooses the cheapest cable avaiable from that island with one end (so it does not form a cycle). Due to the cut property being applied at every step, each minimum cost edge crossing a cut is safe to be included in a MST. Additionally, because every edge added must connect to a new island it cannot create a cycle. Once $n - 1$ cables are created, the algorithm will be completed. This results in a correct MST from the algorithm. 
-
-**Kruskal's Algorithm (DFS)**: Kruskal's Algorithm sorts the cables in ascending order of cost. The algorithm starts with the cheapest and checks whether the two islands are already connected in the current MST. If a Depth-First search check can reach the second island from the first, the algorithm will skip it. Otherwise, the cable/edge will be added to the MST. This also follows the cut property and results in Kruskal's being able to safely select the cheapest edge connecting two seperate islands. Since the algorithm starts with the cheapest first, the accepted cables will create a correct MST after $n - 1$ cables are added. 
-
 
 ## Complexity Analysis
 
