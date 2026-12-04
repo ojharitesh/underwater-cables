@@ -142,7 +142,7 @@ This implementation of **Kruskal's Algorithm** uses a depth-first search functio
 
 To start, we implement a DFS function that will use the depth-first search to check whether putting the edge in the mst would create a cycle. It does this by taking the two vertices with the first one being the starting vertex in the function, the second being the target vertex, and then the current mst graph being created. A stack is used to check the most recently added vertices until the entire mst is checked for potential cycles. The while loop will run everytime a new vertex is added to stack. This loop will take the vertex in the stack, remove it, and check whether this vertex is the target. If it is, the edge would create a cycle so the function returns true so the edge won't be made. If not, the current vertex is added to a visted list that will make sure the vertex hasn't been visited before. Then the function checks through all the edges in the mst graph to check which vertex to check next and put that in the stack. In the end, the function will return true if the edge would create a cycle, or false if the edge would be fine to create. 
 
-**Kruskals Algorithm** can now be implemented using this DFS function. The algorithm takes an input of n amount of vertices in the used graph and a list of edges that connect the vertices together currently. The algorithm sorts the edges from ascending order of cost. Then for every edge in the graph until the mst contains (vertices - 1) amounts of edges, the algorithm calls the DFS function on the edge to determine whether to put it in the mst. If DFS allows the edge, the edge is added to the mst and the cost is added to the total cost. The algorithm ends when the mst contains (vertices - 1) amount of edges. If the mst does not contain (vertices - 1) amount of edges at the end of checking all the edges, then the algorithm cannot create an mst and None is returned. 
+**Kruskals Algorithm** can now be implemented using this DFS function. The algorithm takes an input of n amount of vertices in the used graph and a list of edges that connect the vertices together currently. The algorithm sorts the edges from ascending order of cost. Then for every edge in the graph until the mst contains $n - 1$ amounts of edges, the algorithm calls the DFS function on the edge to determine whether to put it in the mst. If DFS allows the edge, the edge is added to the mst and the cost is added to the total cost. The algorithm ends when the mst contains $n - 1$ amount of edges. If the mst does not contain $n - 1$ amount of edges at the end of checking all the edges, then the algorithm cannot create an mst and None is returned. 
 
 ```
 def DFS(start, target, graph): # Depth-First Search Function
@@ -166,7 +166,9 @@ def DFS(start, target, graph): # Depth-First Search Function
     return False
 
 def kruskals_DFS(n, edges):
-    # input: n = number of vertices. edges = list that contains the two vertices connected by an edge and then the cost [vertex1, vertex2, cost]
+    # input: n = number of vertices
+    # edges = list that contains the two vertices connected by an edge
+    # [vertex1, vertex2, cost]
     mst = empty list # The MST graph
     total_cost = 0
 
@@ -188,6 +190,13 @@ def kruskals_DFS(n, edges):
 
     return mst, total_cost
 ```
+## Correctness Analysis
+**Brute Force**: The brute-force algorithm has to be correct since it examines every single possible combination of $n - 1$ cables. The MST connecting the islands must contain $n - 1$ edges. Checking every single combination of this guarantees that every possible spanning tree is considered. For every combination of spanning tree, the algorithm uses Depth-First search to determine whether every island is reachable from a starting island. If this is true, the selected edges form a connected graph of $n - 1$ edges. This results in a MST, and the algorithm checks for the cheapest one. Therefore, finding the MST every time if one exists. 
+
+**Prim's Algorithm**: Prim's begins with one island and chooses the cheapest cable avaiable from that island with one end (so it does not form a cycle). Due to the cut property being applied at every step, each minimum cost edge crossing a cut is safe to be included in a MST. Additionally, because every edge added must connect to a new island it cannot create a cycle. Once $n - 1$ cables are created, the algorithm will be completed. This results in a correct MST from the algorithm. 
+
+**Kruskal's Algorithm (DFS)**: Kruskal's Algorithm sorts the cables in ascending order of cost. The algorithm starts with the cheapest and checks whether the two islands are already connected in the current MST. If a Depth-First search check can reach the second island from the first, the algorithm will skip it. Otherwise, the cable/edge will be added to the MST. This also follows the cut property and results in Kruskal's being able to safely select the cheapest edge connecting two seperate islands. Since the algorithm starts with the cheapest first, the accepted cables will create a correct MST after $n - 1$ cables are added. 
+
 
 ## Complexity Analysis
 
