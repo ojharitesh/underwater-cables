@@ -1,5 +1,127 @@
 # Underwater Cables
 
+This findings document explains how we find the least expensive way to connect a group
+of islands with underwater cables. We compare a brute-force baseline, Prim's
+algorithm, and Kruskal's algorithm with depth-first search (DFS). We explain
+how each approach works and compare their running times on sparse and complete
+graphs.
+
+## Problem Formulation
+
+We are given $n$ islands and $m$ possible cable routes. We represent each island
+as a vertex and each route as an undirected edge weighted by its installation
+cost. Our goal is to select the lowest-cost set of routes that allows every
+island to reach every other island, either directly or through other islands.
+
+If the graph is connected, the solution is a **minimum spanning tree (MST)**.
+It connects all $n$ islands using exactly $n-1$ cables with no cycles. The
+algorithm returns the selected cables and their total cost. If the available
+routes cannot connect all the islands, no spanning tree exists.
+
+### Baseline Solution
+To establish a baseline, we use brute force to check every possible selection of \(n-1\) cables from the \(m\) available routes. We generate these selections by deciding whether to include or skip each route. For each selection, we use depth-first search (DFS) to see whether we can reach every island using only the selected cables. If all islands are reachable, we add up the cable costs and keep the cheapest spanning tree found. If no selection connects every island, we report that no spanning tree exists. This approach gives us an exact minimum cost on small graphs that we can use to check our Prim’s and Kruskal’s implementations.
+
+```text
+Algorithm BruteForceMST(islands, cables):
+    input: n islands and m possible cable routes with costs
+    output: Minimum spanning tree and its total cost, or failure
+
+    if n <= 1:
+        return empty list, 0
+
+    best_cables = NONE
+    best_cost = infinity
+    chosen = empty list
+
+    procedure Search(i):
+        needed = n - 1 - length(chosen)
+
+        if needed == 0:
+            Run DFS from the first island using only the chosen cables
+            if DFS reaches every island:
+                cost = sum of the costs of the chosen cables
+                if cost < best_cost:
+                    best_cost = cost
+                    best_cables = a copy of chosen
+            return
+
+        if m - i < needed:
+            return
+
+        Append cables[i] to chosen
+        Search(i + 1)
+        Remove the last cable from chosen
+
+        Search(i + 1)
+
+    Search(0)
+
+    if best_cables is NONE:
+        return "No spanning tree exists"
+
+    return best_cables, best_cost
+```
+
+## Proposed Algorithmic Strategy
+
+### Prim’s Algorithm
+To find a minimum-cost cable network without checking every combination of routes, we use Prim’s algorithm as one of our two greedy strategies. Prim’s starts at any island and grows a single tree. In each round, our implementation scans all available routes and picks the cheapest one that connects an island already in the tree to an island outside it.
+
+We add the chosen cable and mark the new island as reached. Since each cable connects to a new island, it cannot create a cycle. We repeat this process until all islands are reached. If there is no route from a reached island to an unreached one, we report that no spanning tree exists.
+
+```text
+Algorithm underwaterCablesPrim(islands, cables):
+    input: n islands and m possible cable routes with costs
+    output: Minimum spanning tree and its total cost, or failure
+
+    selected = empty list
+    total_cost = 0
+
+    if islands is empty:
+        return selected, total_cost
+
+    reached = set containing the first island
+
+    while size(reached) < n:
+        cheapest = NONE
+
+        for each cable (u, v, cost) in cables:
+            if exactly one of u and v is in reached:
+                if cheapest is NONE or cost < cost of cheapest:
+                    cheapest = (u, v, cost)
+
+        if cheapest is NONE:
+            return "No spanning tree exists"
+
+        Add cheapest to selected
+        Add the cost of cheapest to total_cost
+        Add the unreached endpoint of cheapest to reached
+
+    return selected, total_cost
+```
+
+### Step-by-Step Walkthrough
+
+Suppose we have four islands, A, B, C, and D, with five possible cable routes.
+
+| Cable route | Installation cost |
+| --- | ---: |
+| A–B | 2 |
+| A–C | 5 |
+| B–C | 1 |
+| B–D | 4 |
+| C–D | 3 |
+
+**Initialization.** We start at island A. The reached set is `{A}`, no cables have been selected, and the total cost is `0`. In each round, we scan all five routes and consider only those that connect a reached island to an unreached island.
+
+1. **Reach B from A.** We can choose A–B (2) or A–C (5). B–C costs only 1, but neither B nor C has been reached yet, so that route cannot extend the tree. We choose **A–B** for `2`. The reached set becomes `{A, B}`, and the total cost is `2`.
+
+2. **Reach C from B.** We can now choose A–C (5), B–C (1), or B–D (4). Since B is now in the tree, B–C can bring in a new island. We choose **B–C** for `1`. The reached set becomes `{A, B, C}`, and the total cost is `3`.
+
+3. **Reach D from C.** We can choose B–D (4) or C–D (3). We skip A–C because A and C are already connected through B, so adding it would create a cycle. We choose **C–D** for `3`. The reached set becomes `{A, B, C, D}`, and the total cost is `6`.
+
+All four islands are now reached, so Prim’s algorithm stops. The selected routes are **A–B, B–C, and C–D**. They connect every island with three cables and no cycles, forming a minimum spanning tree with a total cost of **6**.
+
 ### Kruskal's Algorithm
 
 This implementation of **Kruskal's Algorithm** uses a depth-first search function to determine whether adding an edge would create a cycle in the mst graph. The goal of Kruskal's Algorithm is to take a graph with edges connecting the vertices, go through all the edges from ascending price order, and create a minimum spanning tree graph that costs the least amount in edge cost. 
@@ -52,6 +174,28 @@ def kruskals_DFS(n, edges):
 
     return mst, total_cost
 ```
+
+### Step-by-Step Walkthrough
+
+We use the same four islands and five cable routes from the Prim’s example. Kruskal’s starts with no cables selected and sorts all available routes by cost.
+
+| Route | Installation cost |
+| --- | ---: |
+| B–C | 1 |
+| A–B | 2 |
+| C–D | 3 |
+| B–D | 4 |
+| A–C | 5 |
+
+Before adding a route, we use depth-first search (DFS) to check whether its endpoints are already connected through the selected cables. If DFS finds a path, adding the route would create a cycle, so we skip it.
+
+1. **Check B–C (1).** We start DFS at B. With no cables selected, DFS cannot reach C. We add **B–C**. The total cost is `1`.
+2. **Check A–B (2).** We start DFS at A. The only selected cable is B–C, so there is no path from A to B. We add **A–B**, connecting A to the group that already contains B and C. The total cost is `3`.
+3. **Check C–D (3).** We start DFS at C. It can reach B and A through the selected cables, but it cannot reach D. We add **C–D**. The total cost is `6`.
+
+With four islands, we need exactly three cables. We have selected **B–C, A–B, and C–D**, so Kruskal’s stops before checking B–D or A–C. The minimum spanning tree has a total cost of **6**, the same as in the Prim’s example.
+
+If we continued to check B–D, DFS could already reach D from B by following B–C and C–D. Adding B–D would close that path into a cycle, so Kruskal’s would skip it.
 
 ## Correctness Analysis
 **Brute Force**: The brute-force algorithm has to be correct since it examines every single possible combination of $n - 1$ cables. The MST connecting the islands must contain $n - 1$ edges. Checking every single combination of this guarantees that every possible spanning tree is considered. For every combination of spanning tree, the algorithm uses Depth-First search to determine whether every island is reachable from a starting island. If this is true, the selected edges form a connected graph of $n - 1$ edges. This results in a MST, and the algorithm checks for the cheapest one. Therefore, finding the MST every time if one exists. 
@@ -147,20 +291,10 @@ impractical as the number of routes grows. These measurements are specific
 to the machine, Python runtime, and generated inputs; very short timings can
 vary with timer overhead and system load.
 
-### Prim's Algorithm Evaluation
+## Reflection
 
-Prim's implementation returned the same MST cost as the baseline and
-Kruskal's algorithm on every benchmark graph. The test suite also compares
-Prim against brute force on random small graphs, supporting the correctness
-of its selected edges and total cost.
+We initially implemented Kruskal’s algorithm with Disjoint Set Union (DSU) because while breaking down the problem we thought that it was an efficient way to check whether adding a cable would create a cycle. At the time, we focused on finding the fastest approach we could also any problem involving MST's included DSU which we thought was normal approach to tackle this kind of questions. Our professor’s feedback helped us see why the first report was hard to follow. We used concepts such as path compression and union by rank without explaining how they worked, where we learned about them, or why they were appropriate for our project. We also compared an optimized version of Kruskal’s with a version of Prim’s that scanned every route each round, which made it unclear how much of the difference came from our implementation choices.
 
-The implementation scans all routes on each step, so its running time is
-$O(nm)$. This was effective on the sparse benchmark graphs: at 200 islands
-and 201 routes, Prim took **6.229 ms**, compared with **10.892 ms** for the
-DFS-based Kruskal implementation. Prim's measured time increased from
-**0.027 ms** at 10 islands to **6.229 ms** at 200 islands. On complete graphs,
-the measured times ranged from **0.011 ms** at 4 islands to **0.036 ms** at
-7 islands, but these small inputs are not enough to assess large dense graphs.
-Since a complete graph has $m=\Theta(n^2)$ routes, this scan-based
-implementation has $O(n^3)$ time on dense inputs. The measured timings are
-machine- and workload-specific, especially at these very short durations.
+Based on that feedback, we made brute force our baseline, kept Prim’s as one of our greedy strategies, and rewrote Kruskal’s to use depth-first search (DFS). Brute force gave us a way to verify the minimum cost on small graphs. With DFS, we could explain Kruskal’s cycle check directly in terms of the cable network. If the selected cables already provide a path between two islands, adding another cable between them creates a cycle. In our benchmarks, all three implementations returned the same minimum cost, while Prim’s and Kruskal’s took much less time than brute force on the larger sparse graphs we tested.
+
+The project helped us understand what a minimum spanning tree gives us in this setting. It connects all `n` islands using exactly `n - 1` cables, and its total installation cost is the lowest among all spanning trees. Prim’s reaches that goal by growing one tree from a starting island. Kruskal’s considers routes in order of cost and joins groups of islands until they form one tree. Going forward, when we use a technique we learned outside class, we will cite the source, explain the idea in our own words, and show how it affects the implementation and the results we report.
