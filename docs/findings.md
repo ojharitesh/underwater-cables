@@ -18,7 +18,7 @@ It connects all $n$ islands using exactly $n-1$ cables with no cycles. The
 algorithm returns the selected cables and their total cost. If the available
 routes cannot connect all the islands, no spanning tree exists.
 
-### Baseline Solution
+## Baseline Solution
 To establish a baseline, we use brute force to check every possible selection of \(n-1\) cables from the \(m\) available routes. We generate these selections by deciding whether to include or skip each route. For each selection, we use depth-first search (DFS) to see whether we can reach every island using only the selected cables. If all islands are reachable, we add up the cable costs and keep the cheapest spanning tree found. If no selection connects every island, we report that no spanning tree exists. This approach gives us an exact minimum cost on small graphs that we can use to check our Prim’s and Kruskal’s implementations.
 
 ```text
@@ -198,7 +198,7 @@ With four islands, we need exactly three cables. We have selected **B–C, A–B
 If we continued to check B–D, DFS could already reach D from B by following B–C and C–D. Adding B–D would close that path into a cycle, so Kruskal’s would skip it.
 
 ## Correctness Analysis
-**Brute Force**: The brute-force algorithm has to be correct since it examines every single possible combination of $n - 1$ cables. The MST connecting the islands must contain $n - 1$ edges. Checking every single combination of this guarantees that every possible spanning tree is considered. For every combination of spanning tree, the algorithm uses Depth-First search to determine whether every island is reachable from a starting island. If this is true, the selected edges form a connected graph of $n - 1$ edges. This results in a MST, and the algorithm checks for the cheapest one. Therefore, finding the MST every time if one exists. 
+**Brute Force**: The brute-force algorithm has to be correct since it examines every single possible combination of $n - 1$ cables. The MST connecting the islands must contain $n - 1$ edges. Checking every single combination of this guarantees that every possible spanning tree is considered. For every combination of spanning tree, the algorithm uses Depth-First search to determine whether every island is reachable from a starting island. If this is true, the selected edges form a connected graph of $n - 1$ edge, which is a spanning tree. The algorithm keeps the spanning tree with the lowest total cost, so it returns a minimum spanning tree whenever one exists.
 
 **Prim's Algorithm**: Prim's begins with one island and chooses the cheapest cable avaiable from that island with one end (so it does not form a cycle). Due to the cut property being applied at every step, each minimum cost edge crossing a cut is safe to be included in a MST. Additionally, because every edge added must connect to a new island it cannot create a cycle. Once $n - 1$ cables are created, the algorithm will be completed. This results in a correct MST from the algorithm. 
 
@@ -262,6 +262,8 @@ The sparse-graph measurements were:
 
 ![Sparse-graph benchmark](../assets/benchmark_chart.png)
 
+When we doubled the sparse graph from 100 to 200 islands, the brute-force runtime increased from about 0.84 seconds to 6.60 seconds, nearly eight times as long. Each graph had two more routes than a spanning tree needs, so choosing a set of cables was equivalent to choosing which two routes to leave out. The number of combinations rose from 5,050 to 20,100, roughly four times as many. Each combination also had about twice as many islands and cables to check. Together, that gives about eight times as much work, which is consistent with what we measured.
+
 The separate log-scale chart compares Prim and Kruskal without the much
 slower baseline obscuring their difference:
 
@@ -293,7 +295,7 @@ vary with timer overhead and system load.
 
 ## Reflection
 
-We initially implemented Kruskal’s algorithm with Disjoint Set Union (DSU) because while breaking down the problem we thought that it was an efficient way to check whether adding a cable would create a cycle. At the time, we focused on finding the fastest approach we could also any problem involving MST's included DSU which we thought was normal approach to tackle this kind of questions. Our professor’s feedback helped us see why the first report was hard to follow. We used concepts such as path compression and union by rank without explaining how they worked, where we learned about them, or why they were appropriate for our project. We also compared an optimized version of Kruskal’s with a version of Prim’s that scanned every route each round, which made it unclear how much of the difference came from our implementation choices.
+We initially implemented Kruskal’s algorithm with Disjoint Set Union (DSU) because while breaking down the problem we thought that it was an efficient way to check whether adding a cable would create a cycle. At the time, we focused on finding the fastest approach we could also any problem involving MST's included DSU which we thought was appropriate approach to tackle MST related problems. Our professor’s feedback helped us see why the first report was hard to follow. We used concepts such as path compression and union by rank without explaining how they worked, where we learned about them, or why they were appropriate for our project. We also compared an optimized version of Kruskal’s with a version of Prim’s that scanned every route each round, which made it unclear how much of the difference came from our implementation choices.
 
 Based on that feedback, we made brute force our baseline, kept Prim’s as one of our greedy strategies, and rewrote Kruskal’s to use depth-first search (DFS). Brute force gave us a way to verify the minimum cost on small graphs. With DFS, we could explain Kruskal’s cycle check directly in terms of the cable network. If the selected cables already provide a path between two islands, adding another cable between them creates a cycle. In our benchmarks, all three implementations returned the same minimum cost, while Prim’s and Kruskal’s took much less time than brute force on the larger sparse graphs we tested.
 
